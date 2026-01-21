@@ -1,0 +1,43 @@
+## potentially useful output
+*.pdf
+*.bbl
+
+## Core latex/pdflatex auxiliary files:
+*.aux
+*.log
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+.lpz
+
+## latexmk
+*.fdb_latexmk
+
+## Synctex
+*.synctex.gz
+
+## Listings
+*.loa
+*.lol
+*.lof
+*.lot
+
+## navigation
+*.nav
+*.snm
+
+## bibtex
+*.blg
+*.brf
+
+## metadata
+*.xmpdata
+*.xmpi
+
+## attach file
+*.atfi

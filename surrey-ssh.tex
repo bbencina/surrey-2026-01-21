@@ -1,0 +1,555 @@
+\documentclass[aspectratio=169]{beamer}
+
+\input{packages}
+
+\input{macros}
+
+\usepackage{presentation}
+
+\usepackage{braket}
+
+\usepackage{tikzpeople}
+
+\usepackage{emoji}
+\usepackage{adjustbox}
+
+\newcommand{\SSH}{\algo{SSH}}
+\newcommand{\ACCE}{\algo{ACCE}}
+\newcommand{\BSAE}{\algo{BSAE}}
+\newcommand*{\SIG}{\algo{DSS}}
+\newcommand*{\SSHPRF}{\algo{PRF_{\SSH}}}
+\newcommand*{\Sign}{\algo{Sign}}
+\newcommand*{\Vrfy}{\algo{Vrfy}}
+\newcommand*{\SV}{\pi}
+\newcommand*{\sid}{\mathsf{sid}}
+\newcommand*{\pid}{\mathsf{pid}}
+\newcommand*{\st}{\mathsf{st}}
+\newcommand*{\role}{\rho}
+\newcommand*{\init}{\mathtt{init}}
+\renewcommand*{\resp}{\mathtt{resp}}
+\newcommand*{\spchoice}{c}
+\newcommand*{\numSP}{n_{\spchoice}}
+\newcommand*{\numParties}{n_P}
+\newcommand*{\numSessions}{n_S}
+\newcommand*{\status}{\mathsf{status}}
+\newcommand*{\inprogress}{\mathtt{active}}
+\newcommand*{\reject}{\mathtt{reject}}
+\newcommand*{\accept}{\mathtt{accept}}
+\newcommand*{\stateenc}{st_e}
+\newcommand*{\statedec}{st_d}
+\newcommand*{\kenc}{k_e}
+\newcommand*{\kdec}{k_d}
+\newcommand*{\NP}{\mathtt{NP}}
+\newcommand*{\SP}{\mathtt{SP}}
+\newcommand*{\vecSP}{\vec{\mathtt{SP}}}
+\newcommand*{\vecsp}{\vecSP}
+\newcommand{\testsess}{\ensuremath{\pi_i^s}}
+\newcommand{\partsess}{\ensuremath{\pi_j^t}}
+\newcommand*{\conc}{\mathop{\|}}
+
+\title{Post-Quantum Cryptographic Analysis of SSH}
+\author{Benjamin Ben{\v c}ina}
+\institute[RHUL]{Royal Holloway, University of London}
+\date{January 21, 2026}
+
+\begin{document}
+
+\titlepage
+
+\begin{frame}
+  \centering
+  This presentation is based on a paper~\cite{SP:BDMX25} of the same title published at IEEE S\&P 2025.
+  \vfill
+  Joint work with Benjamin~Dowling, Varun~Maram, and Keita~Xagawa.
+  \vfill
+  \textbf{Not} cryptanalysis of SSH.
+\end{frame}
+
+\begin{frame}
+  \centering
+  \includegraphics[scale=0.23]{ssh.png}
+  \vfill
+  \pause
+  \begin{quote}
+    ``OpenSSH has offered post-quantum key agreement (KexAlgorithms) by default since release 9.0 (April 2022), initially via the \texttt{sntrup761x25519-sha512} algorithm. More recently, in OpenSSH 9.9, we have added a second post-quantum key agreement \texttt{mlkem768x25519-sha256} and it was made the new default scheme in OpenSSH 10.0 (April 2025).'' \\ \hfill \url{https://www.openssh.org/pq.html}
+  \end{quote}
+\end{frame}
+
+\begin{frame}{Post-Quantum Cryptography}
+  \begin{itemize}[label=\textbullet]
+    \item Large enough quantum computers break~\cite{FOCS:Shor94} most currently deployed cryptography.
+      \vfill
+      \pause
+    \item This need not be in real time, ``store/harvest now, decrypt later.''
+      \vfill
+      \pause
+    \item There is an ongoing effort to transition important communication protocols to their quantum-resilient counterparts. See NIST's standardisation competition~\cite{NIST2016}.
+      \vfill
+      \pause
+    \item Current plans: full transition by 2035 (UK) or earlier (US).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Why SSH?}
+  \begin{itemize}[label=\textbullet]
+    \item The Secure Shell (SSH) protocol is one of the most commonly used protocols on the Internet.
+      \vfill
+      \pause
+    \item Purposes: remote login session, remote command execution, file transfer.
+      \vfill
+      \pause
+    \item As seen, it is one of the first protocols to adopt quantum-resilient cryptography (namely the most widely used implementation OpenSSH, and some others like TinySSH).
+      \vfill
+      \pause
+    \item It is thus important to \emph{formally} analyse its cryptographic properties in appropriate quantum security models.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Setting the Stage \& Prior Work}
+  \begin{itemize}[label=\textbullet]
+    \item The work that comes closest to protocol level analysis is~\cite{CSF:BlaJac24}, but they use a variant of the \emph{Authenticated Key Exchange} (AKE) model, which does not capture the SSH protocol fully, but is easier to machine-check (with \texttt{CryptoVerif}).
+      \vfill
+      \pause
+    \item A more comprehensive model is the Authenticated and Confidential Channel Establishment (ACCE)~\cite{CCS:BDKSS14}, however the authors establish security of SSH only in the classical Diffie-Hellmann setting.
+      \vfill
+      \pause
+    \item The key derivation function \(\SSHPRF\) was only established as pseudorandom in the ROM, not the QROM.
+      \vfill
+      \pause
+    \item One of the offered algorithms \texttt{sntrup761x25519-sha512} uses a non-standard FO transform, whose security has not been analysed in the QROM.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Our Contributions}
+  \begin{itemize}[label=\textbullet]
+    \item We extend the Authenticated and Confidential Channel Establishment (ACCE) model~\cite{CCS:BDKSS14} to the post-quantum setting. In particular we target ``harvest now, decrypt later'' attacks:
+      \begin{itemize}[label=\rightarrow]
+        \item Classical adversaries may interact with live sessions.
+        \item Quantum adversaries can only interact with transcripts of completed sessions.
+      \end{itemize}
+      \vfill
+      \pause
+    \item We analyse the hybrid key exchange (KEX) and establish IND-CPA security in the QROM.
+      \vfill
+      \pause
+    \item We show that the PRF that is used in SSH (for key derivation etc.) is secure even if the underlying hash functions are instantiated as \emph{quantum} random oracles.
+      \vfill
+      \pause
+    \item Since our ACCE proof only requires IND-CPA security of the underlying KEM instead of the stronger IND-CCA security, we consider exploiting this for performance gain.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The ACCE Model -- Simplified Description}
+  \begin{itemize}[label=\textbullet]
+    \item We have \textbf{parties} \(P_1,\dots,P_n\). Each party \(P_i\) has a long-term key-pair \((\pk_i, \sk_i)\) and can run multiple sessions concurrently or sequentially, \(s\)-th session denoted \(\pi_i^s\).
+      \vfill
+      \pause
+    \item Each \textbf{session} \(\pi\) keeps the following data: \(\var{role} \in \set{\var{init}, \var{resp}}\), \(\var{status} \in \set{\bot, \var{accept}, \var{reject}}\), session key for authenticated encryption \(k = (k_e, k_d)\), other state \(\state\).
+      \vfill
+      \pause
+    \item An ACCE protocol is composed of five algorithms:
+      \pause
+      \begin{description}
+        \item[Key generation.] \(\kgen(\secparam) \to (\pk, \sk)\) long-term key generation.
+          \pause
+        \item[Session handshake.] \(\algo{AlgI}, \algo{AlgR}\) interactive algorithms for \(\pi.\var{role} \in \set{\var{init}, \var{resp}}\), respectively, that eventually set \(\pi.\var{status}\) and \(\pi.k\).
+          \pause
+        \item[Session communication.] \(\enc, \dec\) stateful authenticated encryption algorithms.
+      \end{description}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The ACCE Model -- Session Phases}
+  \centering
+  \textbf{Handshake phase:}
+  \begin{tikzpicture}[font=\small]
+    \node (title) {};
+    \node[criminal,female,shirt=red,minimum size=1.3cm, anchor=north west] at ($(title.south east)+(0,-.5)$) (A) {};
+    \node[criminal,right=4cm of A,minimum size=1.3cm,mirrored] (B) {};
+    \node[anchor=north east] at (A.north west) (a1)  {$(\pk_A, \sk_A) \gets \kgen(\secparam)$};
+    \node[anchor=north west] at (B.north east) (b1)  {$(\pk_B, \sk_B) \gets \kgen(\secparam)$};
+    \draw (A.15) edge[->] node[above] {$\algo{AlgI} \qquad\qquad \algo{AlgR}$} (B.165);
+    \draw (A.0) edge[<-] (B.180);
+    \draw (A.345) edge[->] (B.195);
+    \node[anchor=south east] at (A.south west) (a2)  {$\var{accept}: k_A$ or $\var{reject}: \bot$};
+    \node[anchor=south west] at (B.south east) (b2)  {$\var{accept}: k_B$ or $\var{reject}: \bot$};
+  \end{tikzpicture}
+  \vfill
+  \textbf{Communication phase:}
+  \begin{tikzpicture}[font=\small]
+    \node (title) {};
+    \node[criminal,female,shirt=red,minimum size=1.3cm, anchor=north west] at ($(title.south east)+(0,-.5)$) (A) {};
+    \node[criminal,right=4cm of A,minimum size=1.3cm,mirrored] (B) {};
+    \node[anchor=east] at (A.west) (a1)  {$k_A = (k_{A,e}, k_{A,d})$};
+    \node[anchor=west] at (B.east) (b1)  {$k_B = (k_{B,e}, k_{B,d})$};
+    \draw (A.0) edge[<->] node[above] {$\enc$\emoji{lock}$\dec$} (B.180);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The ACCE Model -- Adversarial Interaction}
+  The adversary can corrupt parties and session, and interact with the protocol in both phases:
+  \pause
+  \begin{itemize}[label=\textbullet]
+    \item \underline{\(\oracle{Send}(i, s, \msg) \to \msg'\):} send message \(\msg\) to \(\pi_i^s\), who proceeds according to protocol specification and responds with \(\msg'\) (models an active \emph{classical} adversary).
+    \item \underline{\(\oracle{Execute}(i,s,j,t) \to T\):} sessions \(\pi_i^s\) and \(\pi_j^t\) execute the entire handshake phase until both have \(\var{status} = \var{accept}\), output entire transcript \(T\) (models a passive \emph{quantum} adversary).
+      \vfill
+      \pause
+    \item \underline{\(\oracle{Reveal}(i,s) \to k\):} output session key of \(\pi_i^s\).
+    \item \underline{\(\oracle{Corrupt}(i) \to \sk\):} output long-term key of \(P_i\).
+      \vfill
+      \pause
+    \item \underline{\(\oracle{Encrypt}(i,s,\msg_0,\msg_1) \to \ctxt\):} encrypt \(\msg_b\) into challenge \(\ctxt\) for secret bit \(b\).
+    \item \underline{\(\oracle{Decrypt}(i,s,\ctxt) \to \msg\):} decrypt non-challenge \(\ctxt\) into \(\msg\).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The ACCE Model -- Security Goals}
+  We have two security goals: authentication, and classical and post-quantum channel security.
+  \vfill
+  \pause
+  \begin{description}
+    \item[Authentication.] We say \(\pi_i^s\) \emph{accepts maliciously} if \(\var{status} = \var{accept}\) and no \(\oracle{Corrupt}(i,s)\) was issued before it accepted, but there is no (unique) matching session.
+      \[
+        \advantage{auth}{ACCE}[(\adv)]
+        = \prob{\_ \from \adv \quad\text{and}\quad \exists \pi_i^s \text{ mal.~accepted with } \var{role} = \var{init}}.
+      \]
+      \vfill
+      \pause
+    \item[Channel security.] We say \((i, s, \_) \from \adv\) \emph{cheats} if it issues a \(\oracle{Corrupt}\) query on \(P_i\) before \(\var{status} = \var{accept}\), or \(\oracle{Reveal}\) query on \(\pi_i^{s}\) or its matching sessions. Classical adversary has access to all oracles, quantum all except \(\oracle{Send}\).
+      \[
+        \advantage{chan}{ACCE}[(\adv)]
+        = \condprob{b = b'}{(i,s,b') \from \adv \quad\text{and}\quad \adv\text{ did not cheat}} - \frac{1}{2}.
+      \]
+  \end{description}
+\end{frame}
+
+\begin{frame}{The ACCE Model -- Security}
+  We say an ACCE protocol is \emph{ACCE-secure}, if for any \(\ppt\) adversary \(\adv\) we have
+  \[
+    \advantage{auth}{ACCE}[(\adv)] \leq \negl
+    \qquad
+    \text{and}
+    \qquad
+    \advantage{chan}{ACCE}[(\adv)] \leq \negl.
+  \]
+  \vfill
+  \pause
+  We say an ACCE protocol is \emph{post-quantum ACCE-secure}, if for any \(\mathsf{QPT}\) adversary \(\mathcal{Q}\) we have
+  \[
+    \advantage{chan}{ACCE}[(\mathcal{Q})] \leq \negl.
+  \]
+\end{frame}
+
+\begin{frame}{The SSH Protocol}
+  We formally model the SSH handshake protocol in our paper, we have \(3\) phases:
+  \vfill
+  \pause
+  \begin{description}
+    \item[Negotiation.] Exchange public parameters, available algorithms etc.
+      \vfill
+      \pause
+    \item[Ephemeral key exchange.] Client (initiator) and server (responder) use public-key cryptography to exchange a session key. From here on, all traffic is encrypted with the session key.
+      \vfill
+      \pause
+    \item[Authentication.] Check whether the client can access the server (e.g.~password or \(\pk\)).
+  \end{description}
+  \vfill
+  \pause
+  After this, the client and server communicate through this channel until the session terminates (e.g.~logout, file transfer complete).
+\end{frame}
+
+\begin{frame}{The SSH Protocol -- Excerpt from KEX}
+  \begin{figure}
+  \centering
+  \begin{pcvstack}[boxed]
+    \procedure[mode=text,linenumbering,codesize=\scriptsize]{4. $\init \to \resp$: $\mathtt{KEX\_KEM\_INIT}$}{
+      \((\ek,\dk) \gets\) \gamechange{\(\algo{KEM}_{\SV.c}.\kgen()\)};\;
+      send \(\mathtt{KEX\_KEM\_INIT} \gets \ek\)
+    }
+    \procedure[mode=text,linenumbering,codesize=\scriptsize]{5. $\resp \to \init$: $\mathtt{KEX\_KEM\_REPLY}$ and $\mathtt{NEWKEYS}$}{
+      \((K, \ctxt) \gets\) \gamechange{\(\algo{KEM}_{\SV.c}.\encaps(\ek)\)};\;
+      \(x \gets V_C \conc V_S \conc \mathtt{KEXINIT} \conc \mathtt{KEXREPLY} \conc \vk_{S,\SV.c} \conc \ek \conc \ctxt\) \\ 
+      \((\SV.\sid, \SV.k) \gets\) \gamechange{\(\SSHPRF(K, x)\)};\;
+    \(\sigma_S \gets\) \gamechange{\(\SIG_{\SV.c}.\algo{Sign}(\sk_{S,\SV.c}, \SV.\sid)\)} \\
+      send \(\mathtt{KEX\_KEM\_REPLY} \gets (\ctxt, \vk_{S,\SV.c}, \sigma_S)\);\;
+      send \(\mathtt{NEWKEYS}\)
+    }
+    \procedure[mode=text,linenumbering,codesize=\scriptsize]{6. $\init \to \resp$: $\mathtt{NEWKEYS}$}{
+      \(K \gets\) \gamechange{\(\algo{KEM}_{\SV.c}.\decaps(\dk, \ctxt)\)};\;
+      \(x \gets V_C \conc V_S \conc \mathtt{KEXINIT} \conc \mathtt{KEXREPLY} \conc \vk_{S,\SV.c} \conc \ek \conc \ctxt\) \\
+      \((\SV.\sid, \SV.k) \gets\) \gamechange{\(\SSHPRF(K,x)\)};\;
+      \pcif \gamechange{\(\SIG_{\SV.c}.\algo{Vrfy}(\vk_{S,\SV.c},\sigma_S, \SV.\sid)\)} \(= \bot\) \pcthen \(\SV.\status \gets \reject\) and terminate \\ 
+      \(\SV.\pid \gets S\), the owner of \(\vk_{S,\SV.c}\);\;
+      send \(\mathtt{NEWKEYS}\)
+    }
+  \end{pcvstack}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{The SSH Protocol -- Moving Parts}
+  The SSH key exchange protocol uses \(3\) cryptographic primitives:
+  \vfill
+  \pause
+  \begin{itemize}[label=\textbullet]
+    \item A key encapsulation mechanism \(\mathsf{KEM} = (\kgen, \encaps, \decaps)\) for the actual exchange.
+      \vfill
+      \pause
+    \item A pseudorandom function \(\SSHPRF\) to derive symmetric key from the exchange.
+      \vfill
+      \pause
+    \item A digital signature scheme \(\SIG = (\Sign, \Vrfy)\) using long-term keys.
+  \end{itemize}
+  \vfill
+  \pause
+  There is a hidden fourth cryptographic element:
+  \vfill
+  \begin{itemize}[label=\textbullet]
+    \item A public hash function \(\hash \colon \bin^* \to \bin^\mu\) used by all parties and primitives.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Informal Description of Security Notions}
+    Let \(b \sample \bin\). Let us briefly recall the usual security notions associated to the above primitives:
+    \vfill
+    \pause
+    \begin{description}
+      \item[KEM.IND-CPA:] Given \(\kk_b\), \(\adv\) guesses whether they got a real key \(\kk_1\) or \(\kk_0 \sample \mathcal{K}\).
+        \vfill
+        \pause
+      \item[KEM.IND-CCA:] As above, and \(\adv\) can also request we decapsulate arbitrary ciphertexts.
+        \vfill
+        \pause
+      \item[PRF.PRF:] Given access to \(f_b\), the adversary guesses whether they are interacting with the real function \(f_1\) or a uniformly random function \(f_0\).
+        \vfill
+        \pause
+      \item[DSS.EUF-CMA:] After observing many signatures, \(\adv\) must produce a valid forgery \(\sigma\) for their chosen message \(m\).
+        \vfill
+        \pause
+      \item[\(\hash\).COL-RES:] Given access to \(\hash\), \(\adv\) must produce \(x \neq y\) with \(\hash(x) = \hash(y)\).
+    \end{description}
+\end{frame}
+
+\begin{frame}{The SSH Protocol -- Authentication}
+  \textbf{Lemma 4.1} Let \(\mu\) be the length of the nonces in \(\mathtt{KEXINIT}\) and \(\mathtt{KEXREPLY}\) (\(\mu=128\)), \(n\) the number of participating parties and \(m\) the maximum number of sessions per party.  For \(\ppt\) algorithms \(\bdv_1, \dots, \bdv_5\) given in the proof, and for all \(\ppt\) algorithms \(\adv\) we have
+  \begin{align*}
+    \advantage{auth}{SSH}[(\adv)]
+    &\leq \frac{(n \cdot m)^2}{2^{\mu}}
+    + \advantage{col-res}{\hash}[(\bdv_1^{\adv})]
+    + n^2 \cdot m \cdot \big( \advantage{euf-cma}{\SIG}[(\bdv_2^{\adv})] \\
+    &+ \advantage{ind-cpa}{\mathsf{KEM}}[(\bdv_3^{\adv})]
+    + \advantage{PRF}{\SSHPRF}[(\bdv_4^{\adv})]
+    + \advantage{bsae}{\BSAE}[(\bdv_5^{\adv})\big)].
+  \end{align*}
+\end{frame}
+
+\begin{frame}{The SSH Protocol -- Channel Security}
+  \textbf{Lemma 4.2} Let \(\mu\) be the length of the nonces in \(\mathtt{KEXINIT}\) and \(\mathtt{KEXREPLY}\) (\(\mu=128\)), \(n\) the number of participating parties and \(m\) the maximum number of sessions per party.  For \(\ppt\) algorithms \(\bdv_6, \dots, \bdv_8\) given in the proof, and for all \(\ppt\) algorithms \(\adv\) we have
+  \[
+    \advantage{chan}{SSH}[(\adv)]
+    \leq \advantage{auth}{SSH}[(\adv)]
+    + n^2 \cdot m^2 \cdot \big( \advantage{ind-cpa}{\mathsf{KEM}}[(\bdv_6^{\adv})]
+    + \advantage{PRF}{\SSHPRF}[(\bdv_7^{\adv})]
+    + \advantage{bsae}{\BSAE}[(\bdv_8^{\adv})\big)].
+  \]
+  \vfill
+  \pause
+  \textbf{Theorem 4.1} Let \(\mu\) be the length of the nonces in \(\mathtt{KEXINIT}\) and \(\mathtt{KEXREPLY}\) (\(\mu=128\)), \(n\) the number of participating parties and \(m\) the maximum number of sessions per party.  For \(\mathsf{QPT}\) algorithms \(\bdv_1, \dots, \bdv_3\) given in the proof, and for all \(\mathsf{QPT}\) algorithms \(\mathcal{Q}\) we have
+  \[
+    \advantage{chan}{SSH}[(\mathcal{Q})]
+    \leq n \cdot m \cdot \big( \advantage{ind-cpa}{\mathsf{KEM}}[(\bdv_1^{\mathcal{Q}})]
+    + \advantage{PRF}{\SSHPRF}[(\bdv_7^{\mathcal{Q}})]
+    + \advantage{bsae}{\BSAE}[(\bdv_8^{\mathcal{Q}})\big)].
+  \]
+\end{frame}
+
+\begin{frame}{The SSH Protocol -- Upshot}
+  We have reduced the classical and post-quantum security of the SSH protocol in the ACCE model to the security of its moving parts:
+  \vfill
+  \pause
+  \begin{itemize}[label=\textbullet]
+    \item ``BSAE'' security of the symmetric authenticated encryption scheme (we ignore this).
+      \vfill
+      \pause
+    \item The standard EUF-CMA security of \(\SIG\) (we also ignore this).
+      \vfill
+      \pause
+    \item The weaker IND-CPA security of the \(\mathsf{KEM}\) (instead of the normally required stronger notion of IND-CCA security).
+      \vfill
+      \pause
+    \item Collision resistance of \(\hash\) and pseudorandomness of \(\SSHPRF\) (previous results only classical, we desire quantum).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Quantum Random Oracle Model}
+  Classically, dealing with \(\SSHPRF\) is easy if we model \(\hash\) as a uniformly random function \(\hash \colon \bin^* \to \bin^\mu\) called a \emph{random oracle}. Quantumly this is not as easy.
+  \vfill
+  \pause
+  \begin{figure}
+    \centering
+    \begin{pchstack}[boxed]
+      \procedure[mode=text]{Classical $\hash(x)$}{
+        \pcif \(x \notin \hash\)\pcthen \(\hash(x) \sample \bin^\mu\) \\
+        \pcreturn \(\hash(x)\)
+      }
+
+      \pchspace
+
+      \procedure[mode=text]{Quantum $\hash(\ket{x}\ket{y})$}{
+        \pclinecomment{input and output a superposition} \\
+        \pcreturn \(\ket{x}\ket{y \oplus \hash(x)}\)
+      }
+    \end{pchstack}
+  \end{figure}
+  \pause
+  \vfill
+  \textbf{Programming:} We can plant values \(\hash \colon x^\star \mapsto y^\star\) or even aborts \(\hash \colon x^\star \mapsto \bot\), and \(\adv\) notices with negligible probability \(\frac{q}{2^\mu}\). But what if \(\adv\) queries a superposition of \emph{all} possible inputs?
+\end{frame}
+
+\begin{frame}{SSH PRF in the QROM}
+  \textbf{Trick:} \(\adv\) has to measure its state at a correct position to notice our meddling! By OW2H~\cite{TCC:BHHHP19}, \(\adv\) notices our programming with probability at most roughly \(\frac{2 \cdot q}{\sqrt{2^\mu}}\), hence \(\hash\) is a PRF and thus so is \(\SSHPRF\). We prove:
+  \vfill
+  \pause
+  \textbf{Theorem 4.4} Let \(\ell_K\) and \(\ell_H\) denote the bit-lengths of the shared hybrid key \(K\) and session ID \(H\) respectively in the post-quantum SSH protocol. Then for any adversary \(\adv\) against \(\SSHPRF\) making \(q_C\) classical queries and \(q_Q\) quantum queries to the underlying random oracle \(\hash\), we have
+  \[
+    \advantage{prf}{\SSHPRF}[(\adv)]
+    \leq \frac{q_Q}{\sqrt{2^{\ell_K-3}}} + \frac{q_C^2}{2^{\ell_H}}.
+  \]
+\end{frame}
+
+\begin{frame}{IND-CPA vs. IND-CCA}
+  By default, PKE schemes (and thus KEMs) usually come as IND-CPA secure. They are then made IND-CCA secure through the \emph{Fujisaki-Okamoto} (FO) transform in the (Q)ROM.
+  \vfill
+  \pause
+  The FO transform uses a re-encryption technique and more than doubles the amount of hash function calls, thus switching to an IND-CPA secure KEM must be more efficient. Can we quantify this?
+  \vfill
+  The Streamlined NTRU Prime option \texttt{sntrup761x25519-sha512} moreover uses a bespoke version of the FO transform that has not been formally analysed in the QROM before (though it is secure, \textbf{Theorem 4.3}).
+\end{frame}
+
+\begin{frame}{IND-CPA vs. IND-CCA}
+  Let \(\PKE = (\kgen, \enc, \dec)\) be an OW-IND-CPA secure PKE scheme.
+  \begin{figure}
+    \centering
+    \begin{pchstack}[boxed]
+      \begin{pcvstack}
+        \procedure[mode=text]{$\mathsf{KEM}.\encaps(\ek)$}{
+          \(\msg \sample \MsgSp\) \\
+          \(\ctxt \from \PKE.\enc(\ek, \msg)\) \\
+          \(\kk \from \hash(\ek, \msg)\) \\
+          \pcreturn \((\ctxt, \kk)\)
+        }
+        \pcvspace
+        \procedure[mode=text]{$\mathsf{KEM}.\decaps(\dk, \ctxt)$}{
+          \(\msg' \from \dec(\dk, \ctxt)\) \\
+          \pcif \(\msg' = \bot\)\pcthen \pcreturn \(\bot\) \\
+          \pcelse \pcreturn \(\kk \from \hash(\ek, \msg')\)
+        }
+      \end{pcvstack}
+      \pchspace
+      \procedure[mode=text]{$\mathsf{KEM}_\mathsf{FO}.\encaps(\ek)$}{
+        \(\msg \sample \MsgSp\) \\
+        \gamechange{\(\rho \from \hash_1(\ek, \msg)\)} \\
+        \(\ctxt \from \PKE.\enc(\ek, \msg ;\) \gamechange{\(\rho)\)} \\
+        \(\kk \from \hash_2(\ek, \msg)\) \\
+        \pcreturn \((\ctxt, \kk)\)
+      }
+      \pchspace
+      \procedure[mode=text]{$\mathsf{KEM}_\mathsf{FO}.\decaps(\dk, \ctxt)$}{
+        \(\msg' \from \dec(\dk, \ctxt)\) \\
+        \pcif \(\msg' = \bot\)\pcthen \pcreturn \(\bot\) \\
+        \gamechange{\(\rho' \from \hash_1(\ek, \msg')\)} \\
+        \gamechange{\(\ctxt' \from \enc(\ek, \msg'; \rho')\)} \\
+        \gamechange{\pcif \(\ctxt \neq \ctxt'\)\pcthen \pcreturn \(\bot\)} \\
+        \pcelse \pcreturn \(\kk \from \hash_2(\ek, \msg')\)
+      }
+    \end{pchstack}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{Improvements in Theory}
+  In the actual implementation (OpenSSH), both available quantum-resilient KEMs \texttt{mlkem768x25519-sha256} and \texttt{sntrup761x25519-sha512} call \(\hash\) five times during \(\encaps\) and five times during \(\decaps\).
+  \vfill
+  \pause
+  \textbf{Improvement:} Switching to our IND-CPA KEM compiler leads to a \(80\%\) reduction in the number of hash calls, both on the client and server side, and one less encryption on the client side.
+  \vfill
+  \pause
+  \textbf{Catch:} The KEM must be ephemeral. IND-CCA KEMs shield against bad implementations.
+  \vfill
+  \pause
+  \textbf{Compliance issue:} IND-CCA KEMs are standardised, IND-CPA KEMs are not.
+\end{frame}
+
+\begin{frame}{Experiments}
+  We dug into the OpenSSH implementation and excised the FO transform out to benchmark the improvement on the primitive and the protocol level.
+  \vfill
+  \pause
+  Patches are public: \url{https://github.com/pq-ssh-bench/SnP25-experiments}.
+  \vfill
+  \pause
+  Improvements on the primitive level are as expected, however they disappear when hybridised and on the protocol level, making them hardly worth it.
+\end{frame}
+
+\begin{frame}{Reality Check}
+  \begin{table}
+    \centering
+    \begin{tabular}{ccrrr}
+      \toprule
+      \textbf{Scope} & \textbf{Scheme}           & \textbf{IND-CCA [s]}     & \textbf{IND-CPA [s]} & \textbf{Speedup [\%]} \\
+      \midrule
+      \multirow{2}{*}{Primitive} & \scheme{sntrup761}        & \(2.8164 \cdot 10^{-2} \) & \(2.7056 \cdot 10^{-2}\) & \(3.93\) \\
+      & \scheme{mlkem768}         & \(2.7853 \cdot 10^{-5}\) & \(1.3242 \cdot 10^{-5}\) & \(52.46\) \\
+      \cmidrule(l){2-5}
+      \multirow{2}{*}{(CPU)} & \scheme{sntrup761x25519\textnormal{-}sha512}  & \(3.0290 \cdot 10^{-2}\) & \(2.9105 \cdot 10^{-2}\) & \(3.91\) \\
+      & \scheme{mlkem768x25519\textnormal{-}sha256}   & \(3.1412 \cdot 10^{-3}\) & \(3.1015 \cdot 10^{-3}\) & \(1.26\) \\
+      \midrule
+      Protocol & \scheme{sntrup761x25519\textnormal{-}sha512}  & \(0.1565\)           & \(0.1534\) & \(1.98\) \\
+      (Network) & \scheme{mlkem768x25519\textnormal{-}sha256}   & \(0.1325\)           & \(0.1316\) & \(0.68\) \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{A Note on Hybrid KEMs}
+  Observe these KEMs are \emph{hybrid}, consisting of a classical and a post-quantum component.
+  \[
+    \underbrace{\mathtt{sntrup761}}_\text{PQ}\mathtt{x}\underbrace{\mathtt{25519}}_\text{ECDH}\textendash\underbrace{\mathtt{sha512}}_{\hash}
+  \]
+  \vfill
+  \pause
+  We show that if either of the two KEMs is IND-CPA, the combined KEM is as well, in the QROM.
+  \vfill
+  \pause
+  \textbf{Theorem 4.2} For any IND-CPA adversary \(\adv\) against \(\mathsf{KEM}_\mathsf{hyb}\) making \(q_Q\) quantum queries to the underlying random oracle \(\hash\), there exists an IND-CPA adversary \(\bdv\) against the constituent KEM \(\mathsf{KEM}_i\) -- for any \(i \in \bin\) -- such that
+  \[
+    \advantage{ind-cpa}{\mathsf{KEM}_\mathsf{hyb}}[(\adv)]
+    \leq \advantage{ind-cpa}{\mathsf{KEM}_i}[(\bdv)] + \frac{2\cdot q_Q}{\sqrt{\lvert\mathcal{K}_i\rvert}}, 
+  \]
+  where \(\mathcal{K}_i\) is the encapsulated key space of \(\mathsf{KEM}_i\).
+\end{frame}
+
+\begin{frame}{Our Contributions}
+  \begin{itemize}[label=\textbullet]
+    \item We extend the Authenticated and Confidential Channel Establishment (ACCE) model~\cite{CCS:BDKSS14} to the post-quantum setting. In particular we target ``harvest now, decrypt later'' attacks:
+      \begin{itemize}[label=\rightarrow]
+        \item Classical adversaries may interact with live sessions.
+        \item Quantum adversaries can only interact with transcripts of completed sessions.
+      \end{itemize}
+      \vfill
+    \item We analyse the hybrid key exchange (KEX) and establish IND-CPA security in the QROM.
+      \vfill
+    \item We show that the PRF that is used in SSH (for key derivation etc.) is secure even if the underlying hash functions are instantiated as \emph{quantum} random oracles.
+      \vfill
+    \item Since our ACCE proof only requires IND-CPA security of the underlying KEM instead of the stronger IND-CCA security, we consider exploiting this for performance gain.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \centering\Large
+  Thank you!
+  \vfill
+  \underline{\url{ia.cr/2025/684}}
+\end{frame}
+
+\bibliographystyle{alpha}
+\bibliography{abbrev3,crypto,local}
+
+\end{document}

@@ -1,0 +1,157 @@
+% sets
+\newcommand{\ter}{\ensuremath{\set{-1,0,1}}}
+% matrix groups
+\newcommand{\GL}{\mathcal{GL}}
+\newcommand{\SL}{\mathcal{SL}}
+\newcommand{\Ort}{\mathcal{O}}
+\newcommand{\QF}{\mathcal{S}^{>0}}
+% \newcommand{\HF}{\mathcal{H}^{>0}}
+% relations
+\newcommand{\from}{\leftarrow}
+\newcommand{\idtfy}{\longleftrightarrow}
+\newcommand{\into}{\hookrightarrow}
+\newcommand{\iso}{\cong}
+% combinatorics
+\newcommand{\binomq}{\genfrac{[}{]}{0pt}{}}
+% algebra
+\DeclareMathOperator{\LCD}{LCD}
+\DeclareMathOperator{\HNF}{HNF}
+\DeclareMathOperator{\SF}{SF}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\Tor}{Tor}
+\DeclareMathOperator{\Ext}{Ext}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\End}{End}
+\DeclareMathOperator{\Gal}{Gal}
+\DeclareMathOperator{\Span}{Span}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\hull}{hull}
+\DeclareMathOperator{\characteristic}{char}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\GF}{GF}
+\DeclareMathOperator{\QR}{QR}
+\DeclareMathOperator{\Spec}{Spec}
+\DeclareMathOperator{\mSpec}{mSpec}
+% algebraic numbers
+\newcommand{\ring}{\ensuremath{\mathcal{R}}}
+\newcommand{\field}{\ensuremath{\mathcal{K}}}
+\newcommand{\lattice}{\ensuremath{\mathcal{L}}}
+\newcommand{\variety}{\ensuremath{\mathcal{V}}}
+\newcommand{\genus}{\ensuremath{\mathcal{G}}}
+% distributions
+\newcommand{\unif}[1]{\ensuremath{\mathcal{U}\left( #1 \right)}}
+% codes
+\newcommand{\code}{\ensuremath{\mathfrak{C}}}
+% crypto
+\newcommand{\setup}{\ensuremath{\mathsf{Setup}}}
+\newcommand{\setupalt}{\ensuremath{\mathsf{SetupAlt}}}
+\newcommand{\upd}{\ensuremath{\mathsf{Upd}}}
+\newcommand{\updpk}{\ensuremath{\mathsf{UpdPk}}}
+\newcommand{\updsk}{\ensuremath{\mathsf{UpdSk}}}
+\newcommand{\encaps}{\ensuremath{\mathsf{Encaps}}}
+\newcommand{\decaps}{\ensuremath{\mathsf{Decaps}}}
+\newcommand{\mtag}{\ensuremath{\mathsf{MTag}}}
+\newcommand{\prove}{\ensuremath\mathsf{Prove}}
+\newcommand{\game}{\ensuremath{\mathsf{Game}}}
+\newcommand{\queries}{\ensuremath{\mathcal{Q}}\xspace}
+\newcommand{\MsgSp}{\ensuremath\mathcal{M}}
+\newcommand{\CtxtSp}{\ensuremath\mathcal{C}}
+\newcommand{\PkSp}{\ensuremath\mathcal{PK}}
+\newcommand{\SkSp}{\ensuremath\mathcal{SK}}
+\newcommand{\msg}{\ensuremath\mathsf{msg}}
+\newcommand{\ctxt}{\ensuremath\mathsf{ctxt}}
+\renewcommand{\pp}{\ensuremath\mathsf{pp}}
+\renewcommand{\kk}{\ensuremath\mathsf{kk}}
+\newcommand{\up}{\ensuremath{\mathsf{up}}}
+\newcommand{\dup}{\ensuremath{\mathsf{dup}}}
+\newcommand{\aux}{\ensuremath{\mathsf{aux}}}
+\newcommand{\mt}{\ensuremath{\mathsf{mt}}}
+\newcommand{\jt}{\ensuremath{\mathsf{jt}}}
+\newcommand{\pk}{\ensuremath\mathsf{pk}}
+\newcommand{\sk}{\ensuremath\mathsf{sk}}
+\newcommand{\dk}{\ensuremath\mathsf{dk}}
+\newcommand{\ek}{\ensuremath\mathsf{ek}}
+\newcommand{\vk}{\ensuremath\mathsf{vk}}
+\newcommand{\state}{\ensuremath\mathsf{st}}
+\newcommand{\crs}{\ensuremath\mathsf{crs}}
+\newcommand{\td}{\ensuremath\mathsf{td}}
+\newcommand{\com}{\ensuremath\mathsf{com}}
+\newcommand{\chal}{\ensuremath\mathsf{chal}}
+\newcommand{\resp}{\ensuremath\mathsf{resp}}
+
+% problems
+\newcommand{\LIP}{\ensuremath{\mathsf{LIP}}}
+\newcommand{\PCE}{\ensuremath{\mathsf{PCE}}}
+\newcommand{\SPCE}{\ensuremath{\mathsf{SPCE}}}
+\newcommand{\OSPCE}{\ensuremath{\mathsf{(S)PCE}}}
+\newcommand{\LCE}{\ensuremath{\mathsf{LCE}}}
+\newcommand{\LWE}{\ensuremath{\mathsf{LWE}}}
+\newcommand{\MLWE}{\ensuremath{\mathsf{MLWE}}}
+\newcommand{\DSIS}{\ensuremath{\mathsf{DSIS}}}
+\newcommand{\SIS}{\ensuremath{\mathsf{SIS}}}
+
+% schemes
+\newcommand{\PKE}{\ensuremath{\mathsf{PKE}}}
+\newcommand{\FSPKE}{\mathsf{FS}\mhyphen\PKE}
+\newcommand{\UPKE}{\ensuremath{\mathsf{UPKE}}}
+\newcommand{\UKEM}{\ensuremath{\mathsf{UKEM}}}
+\newcommand{\NIZKPoK}{\ensuremath{\mathsf{NIZKPoK}}}
+\newcommand{\MT}{\ensuremath{\mathsf{MT}}}
+
+% games
+\newcommand{\bindcpa}{\pcnotionstyle{Branch}\mhyphen\indcpa}
+\newcommand{\indcrcpa}{\pcnotionstyle{IND}\mhyphen\pcnotionstyle{CR}\mhyphen\pcnotionstyle{CPA}}
+\newcommand{\indcucpa}{\pcnotionstyle{IND}\mhyphen\pcnotionstyle{CU}\mhyphen\pcnotionstyle{CPA}}
+% \newcommand{\bindcpa}{\pcnotionstyle{Fork}\mhyphen\indcucpa}
+\newcommand{\indcpap}{\ensuremath{\indcpa^{\pcnotionstyle{+}}}}
+\newcommand{\indccam}{\ensuremath{\indcca^{\pcnotionstyle{-}}}}
+
+% matrices and vectors
+\renewcommand{\vec}[1]{\ensuremath{\mathbf{#1}}\xspace}
+\newcommand{\mat}[1]{\ensuremath{\mathbf{#1}}\xspace}
+\newcommand{\inner}[2]{\ensuremath{\langle #1, #2 \rangle}}
+\newcommand{\transpose}{\mathtt{T}}
+\newcommand{\conj}[1]{\ensuremath{\overline{#1}}}
+
+% ukem game vars
+\newcommand{\parent}{\ensuremath\mathsf{par}}
+\newcommand{\nodetype}{\ensuremath\mathsf{typ}}
+\newcommand{\revealed}{\ensuremath\mathsf{rev}}
+\newcommand{\copied}{\ensuremath\mathsf{cop}}
+
+% notation
+\newcommand{\algo}[1]{\ensuremath{\mathsf{#1}}\xspace}
+\newcommand{\var}[1]{\ensuremath{\mathsf{#1}}\xspace}
+\newcommand{\rnd}{\rho}
+% \newcommand{\norm}[1]{\ensuremath{\lvert\lvert #1 \rvert\rvert}}
+% \newcommand{\floor}[1]{\ensuremath{\left\lfloor #1 \right\rfloor}}
+% \newcommand{\ceil}[1]{\ensuremath{\left\lceil #1 \right\rceil}}
+\newcommand{\round}[1]{\ensuremath{\left\lfloor #1 \right\rceil}}
+
+\newcommand{\SampleSelfOrthogonal}{\algo{SSO}}
+\newcommand{\SampleCode}{\algo{SampleCode}}
+\newcommand{\MaxSols}{\algo{MaxSols}}
+\newcommand{\SampleUnifCode}{\algo{SampleUnifCode}}
+\newcommand{\Randomise}{\algo{Randomise}}
+\newcommand{\Shift}{\algo{Shift}}
+\newcommand{\Punch}{\algo{Punch}}
+
+\DeclareMathOperator{\BinEntropy}{H}
+
+\mathchardef\mhyphen="2D
+
+
+%% FULL VERSION (/ARHIVE/PREPRINT/EPRINT)
+\if\isfullversion1
+    \NewDocumentCommand \fullversion {+m +m} {#1}
+\else
+    \NewDocumentCommand \fullversion {+m +m} {#2}
+\fi%\isfullversion1
+
+\if\isanonymous1
+    \NewDocumentCommand \anonymous {+m +m} {#1}
+\else
+    \NewDocumentCommand \anonymous {+m +m} {#2}
+\fi%\isanonymous1
